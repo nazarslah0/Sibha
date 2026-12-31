@@ -19,6 +19,7 @@ class OverlayService : Service() {
     private val scope = MainScope()
     private var prefs: Preferences = emptyPreferences()
     private var bubble: Bubble? = null
+    private val backTap by lazy { BackTap(this) { tap() } }
     private var close: TextView? = null
     private var menu: View? = null
     private lateinit var lp: WindowManager.LayoutParams
@@ -53,6 +54,8 @@ class OverlayService : Service() {
             var first = true
             data.data.collect { p ->
                 prefs = p
+                backTap.threshold = SENS_LEVELS[p[SENS] ?: 1]
+                backTap.set(p[BACKTAP] == true)
                 val s = dp(p[SIZE] ?: 90)
                 if (first || s != lp.width) {
                     lp.width = s; lp.height = (s * b.ratio).toInt()
@@ -153,6 +156,7 @@ class OverlayService : Service() {
         item("تصفير العداد") { reset() }
         item("تغيير الحجم") { save { it[SIZE] = when (it[SIZE] ?: 90) { 70 -> 90; 90 -> 110; else -> 70 } } }
         item("تغيير الشفافية") { save { val a = it[ALPHA] ?: 1f; it[ALPHA] = if (a > .9f) .7f else if (a > .6f) .45f else 1f } }
+        item(if (prefs[BACKTAP] == true) "إيقاف نقر الظهر" else "تشغيل نقر الظهر") { save { it[BACKTAP] = it[BACKTAP] != true } }
         item("إيقاف العداد العائم") { quit() }
         item("فتح التطبيق") { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         item("إغلاق القائمة") {}
@@ -162,7 +166,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
-        scope.cancel(); hideClose(); closeMenu()
+        scope.cancel(); backTap.set(false); hideClose(); closeMenu()
         bubble?.let { wm.removeView(it) }; bubble = null
     }
 }

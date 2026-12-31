@@ -84,6 +84,14 @@ class MainActivity : ComponentActivity() {
                 OutlinedButton({ save { it[HIDDEN] = it[HIDDEN] != true } }) { Text(if (p[HIDDEN] == true) "إظهار الرقم" else "إخفاء الرقم") }
                 OutlinedButton({ reset() }) { Text("تصفير") }
             }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("نقر الظهر", color = Color.White)
+                Switch(p[BACKTAP] == true, { on ->
+                    save { it[BACKTAP] = on }
+                    if (on) startBubble()
+                })
+                OutlinedButton({ save { it[SENS] = ((it[SENS] ?: 1) + 1) % 3 } }) { Text("الحساسية: ${SENS_NAMES[p[SENS] ?: 1]}") }
+            }
             Text("هدف اليوم: $today / $goal", color = Color.White)
             LinearProgressIndicator({ (today.toFloat() / goal).coerceAtMost(1f) }, Modifier.fillMaxWidth())
             Button({ startBubble() }, Modifier.fillMaxWidth()) { Text("تشغيل العداد العائم") }
