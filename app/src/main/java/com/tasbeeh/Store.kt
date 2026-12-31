@@ -29,6 +29,7 @@ fun Preferences.sum(days: Long): Int {
 fun Context.save(block: (MutablePreferences) -> Unit) { appScope.launch { data.edit { block(it) } } }
 fun Context.tap() = save {
     val d = it.dhikr
+    if ((it[countKey(d)] ?: 0) >= 99999) return@save
     it[countKey(d)] = (it[countKey(d)] ?: 0) + 1
     it[dayKey(d)] = (it[dayKey(d)] ?: 0) + 1
 }

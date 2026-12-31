@@ -11,6 +11,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.*
@@ -22,15 +27,15 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         setContent {
             val gold = Color(0xFFE6C15A)
-            val colors = if (isSystemInDarkTheme()) darkColorScheme(primary = gold, background = Color(0xFF06180F))
-                else lightColorScheme(primary = Color(0xFF0B5D45))
+            val colors = darkColorScheme(primary = gold, onPrimary = Color(0xFF06180F), surface = Color(0xFF06301F), background = Color(0xFF06301F))
             MaterialTheme(colors) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface(Modifier.fillMaxSize()) {
+                    Image(painterResource(R.drawable.bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     var page by remember { mutableIntStateOf(0) }
                     val prefs by data.data.collectAsState(emptyPreferences())
                     Column(Modifier.safeDrawingPadding()) {
                         Box(Modifier.weight(1f)) { if (page == 0) Home() else Stats(prefs) }
-                        NavigationBar {
+                        NavigationBar(containerColor = Color(0xCC06301F)) {
                             NavigationBarItem(page == 0, { page = 0 }, { Text("📿") }, label = { Text("التسبيح") })
                             NavigationBarItem(page == 1, { page = 1 }, { Text("📊") }, label = { Text("الإحصائيات") })
                         }
@@ -51,24 +56,37 @@ class MainActivity : ComponentActivity() {
         val p by data.data.collectAsState(emptyPreferences())
         var name by remember { mutableStateOf("") }
         var goalText by remember { mutableStateOf("") }
+        var open by remember { mutableStateOf(false) }
         val d = p.dhikr
         val goal = p[goalKey(d)] ?: 100
         val today = p[dayKey(d)] ?: 0
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-            Text("عداد التسبيح", style = MaterialTheme.typography.headlineMedium)
-            Text(d, style = MaterialTheme.typography.titleLarge)
-            Text("${p.count}", fontSize = 72.sp)
-            Button({ tap() }, Modifier.size(150.dp), shape = CircleShape, border = BorderStroke(6.dp, Color(0xFFE6C15A))) { Text("سبّح", fontSize = 28.sp) }
-            Text("هدف اليوم: $today / $goal")
+            Spacer(Modifier.height(72.dp))
+            Text("عداد التسبيح", color = Color(0xFFE6C15A), fontSize = 30.sp)
+            Box {
+                OutlinedButton({ open = true }, Modifier.widthIn(max = 220.dp)) { Text("$d  ▼", fontSize = 18.sp) }
+                DropdownMenu(open, { open = false }) {
+                    (DEFAULTS + p[CUSTOM].orEmpty()).forEach { item ->
+                        DropdownMenuItem({ Text("$item  (${p[countKey(item)] ?: 0})") }, { save { it[DHIKR] = item }; open = false })
+                    }
+                }
+            }
+            val painter = painterResource(R.drawable.device)
+            val size = painter.intrinsicSize
+            Image(painter, "سبّح", Modifier.width(240.dp).aspectRatio(size.width / size.height)
+                .clickable { tap() }
+                .drawWithContent {
+                    drawContent()
+                    if (p[HIDDEN] != true) drawIntoCanvas { drawDigits(it.nativeCanvas, p.count, this.size.width, this.size.height) }
+                })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton({ save { it[HIDDEN] = it[HIDDEN] != true } }) { Text(if (p[HIDDEN] == true) "إظهار الرقم" else "إخفاء الرقم") }
+                OutlinedButton({ reset() }) { Text("تصفير") }
+            }
+            Text("هدف اليوم: $today / $goal", color = Color.White)
             LinearProgressIndicator({ (today.toFloat() / goal).coerceAtMost(1f) }, Modifier.fillMaxWidth())
             Button({ startBubble() }, Modifier.fillMaxWidth()) { Text("تشغيل العداد العائم") }
-            OutlinedButton({ reset() }) { Text("تصفير العداد") }
-            Text("اليوم ${p.sum(1)} • الأسبوع ${p.sum(7)} • الشهر ${p.sum(30)} • الإجمالي ${p.sum(36500)}")
-            HorizontalDivider()
-            (DEFAULTS + p[CUSTOM].orEmpty()).forEach { item ->
-                FilterChip(item == d, { save { it[DHIKR] = item } }, { Text("$item  (${p[countKey(item)] ?: 0})") })
-            }
             OutlinedTextField(name, { name = it }, label = { Text("ذكر مخصص") })
             OutlinedTextField(goalText, { goalText = it }, label = { Text("الهدف اليومي") })
             Button({
@@ -80,6 +98,7 @@ class MainActivity : ComponentActivity() {
                 }
                 name = ""; goalText = ""
             }) { Text("حفظ الذكر / الهدف") }
+            Spacer(Modifier.height(60.dp))
         }
     }
 }

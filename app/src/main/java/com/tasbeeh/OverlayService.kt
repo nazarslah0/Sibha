@@ -14,8 +14,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlin.math.hypot
 
-val COLORS = intArrayOf(0xFF0B5D45.toInt(), 0xFF111111.toInt(), 0xFF8A6D1D.toInt(), 0xFF1E3A8A.toInt())
-
 class OverlayService : Service() {
     private val wm by lazy { getSystemService(WindowManager::class.java) }
     private val scope = MainScope()
@@ -49,15 +47,15 @@ class OverlayService : Service() {
 
     private fun show() {
         val b = Bubble(this); bubble = b
-        lp = params(dp(64), dp(64)).apply { gravity = Gravity.TOP or Gravity.LEFT }
+        lp = params(dp(90), (dp(90) * b.ratio).toInt()).apply { gravity = Gravity.TOP or Gravity.LEFT }
         wm.addView(b, lp)
         scope.launch {
             var first = true
             data.data.collect { p ->
                 prefs = p
-                val s = dp(p[SIZE] ?: 64)
+                val s = dp(p[SIZE] ?: 90)
                 if (first || s != lp.width) {
-                    lp.width = s; lp.height = s
+                    lp.width = s; lp.height = (s * b.ratio).toInt()
                     place(); first = false
                 }
                 b.alpha = p[ALPHA] ?: 1f
@@ -82,15 +80,11 @@ class OverlayService : Service() {
         private var drag = false; private var long = false
         private val press = Runnable { long = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
 
+        private val image = BitmapFactory.decodeResource(resources, R.drawable.device)
+        val ratio = image.height.toFloat() / image.width
         override fun onDraw(cv: Canvas) {
-            val r = width / 2f
-            paint.style = Paint.Style.FILL; paint.color = COLORS[prefs[COLOR] ?: 0]
-            cv.drawCircle(r, r, r - 2, paint)
-            paint.style = Paint.Style.STROKE; paint.strokeWidth = r * .1f; paint.color = 0xFFE6C15A.toInt()
-            cv.drawCircle(r, r, r * .9f, paint)
-            paint.style = Paint.Style.FILL; paint.color = Color.WHITE; paint.textSize = r * .6f
-            val t = if (prefs[HIDDEN] == true) "📿" else prefs.count.toString()
-            cv.drawText(t, r, r - (paint.ascent() + paint.descent()) / 2, paint)
+            cv.drawBitmap(image, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG))
+            if (prefs[HIDDEN] != true) drawDigits(cv, prefs.count, width.toFloat(), height.toFloat())
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -117,7 +111,7 @@ class OverlayService : Service() {
                         hideClose()
                         if (stop) quit() else {
                             val fx = lp.x.toFloat() / maxX; val fy = lp.y.toFloat() / maxY
-                            save { it[X] = fx; it[Y] = fy }
+                            save { it[com.tasbeeh.X] = fx; it[com.tasbeeh.Y] = fy }
                         }
                     } else if (up) { if (long) showMenu() else tap() }
                 }
@@ -157,9 +151,8 @@ class OverlayService : Service() {
         })
         item(if (prefs[HIDDEN] == true) "إظهار الرقم" else "إخفاء الرقم") { save { it[HIDDEN] = it[HIDDEN] != true } }
         item("تصفير العداد") { reset() }
-        item("تغيير الحجم") { save { it[SIZE] = when (it[SIZE] ?: 64) { 48 -> 64; 64 -> 80; else -> 48 } } }
+        item("تغيير الحجم") { save { it[SIZE] = when (it[SIZE] ?: 90) { 70 -> 90; 90 -> 110; else -> 70 } } }
         item("تغيير الشفافية") { save { val a = it[ALPHA] ?: 1f; it[ALPHA] = if (a > .9f) .7f else if (a > .6f) .45f else 1f } }
-        item("تغيير اللون") { save { it[COLOR] = ((it[COLOR] ?: 0) + 1) % COLORS.size } }
         item("إيقاف العداد العائم") { quit() }
         item("فتح التطبيق") { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         item("إغلاق القائمة") {}
