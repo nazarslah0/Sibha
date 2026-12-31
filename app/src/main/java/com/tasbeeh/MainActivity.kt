@@ -92,6 +92,10 @@ class MainActivity : ComponentActivity() {
                 })
                 OutlinedButton({ save { it[SENS] = ((it[SENS] ?: 1) + 1) % 3 } }) { Text("الحساسية: ${SENS_NAMES[p[SENS] ?: 1]}") }
             }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("نقرتان لكل تسبيحة (أدق)", color = Color.White)
+                Switch(p[DOUBLE] == true, { on -> save { it[DOUBLE] = on } })
+            }
             Text("هدف اليوم: $today / $goal", color = Color.White)
             LinearProgressIndicator({ (today.toFloat() / goal).coerceAtMost(1f) }, Modifier.fillMaxWidth())
             Button({ startBubble() }, Modifier.fillMaxWidth()) { Text("تشغيل العداد العائم") }

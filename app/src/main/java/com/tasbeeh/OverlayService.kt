@@ -55,6 +55,7 @@ class OverlayService : Service() {
             data.data.collect { p ->
                 prefs = p
                 backTap.threshold = SENS_LEVELS[p[SENS] ?: 1]
+                backTap.double = p[DOUBLE] == true
                 backTap.set(p[BACKTAP] == true)
                 val s = dp(p[SIZE] ?: 90)
                 if (first || s != lp.width) {

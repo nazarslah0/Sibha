@@ -18,6 +18,7 @@ val ALPHA = floatPreferencesKey("alpha")
 val COLOR = intPreferencesKey("color")
 val RUNNING = booleanPreferencesKey("running")
 val BACKTAP = booleanPreferencesKey("backtap")
+val DOUBLE = booleanPreferencesKey("double")
 val SENS = intPreferencesKey("sens")
 val X = floatPreferencesKey("x")
 val Y = floatPreferencesKey("y")
@@ -49,6 +50,7 @@ fun Context.tap() {
 }
 @Suppress("DEPRECATION")
 fun Context.buzz() {
+    tapMuteUntil = android.os.SystemClock.elapsedRealtime() + 1500
     // USAGE_ALARM so the vibration still happens with the screen off
     getSystemService(Vibrator::class.java).vibrate(
         VibrationEffect.createOneShot(700, VibrationEffect.DEFAULT_AMPLITUDE),
