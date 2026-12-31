@@ -5,32 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare project
-        run: |
-          if [ -f TasbeehFloating.zip ]; then unzip -o TasbeehFloating.zip -x ".github/*"; fi
-          sed -i 's/it\[X\] = fx; it\[Y\] = fy/it[com.tasbeeh.X] = fx; it[com.tasbeeh.Y] = fy/' app/src/main/java/com/tasbeeh/OverlayService.kt
-          cat > settings.gradle.kts <<'EOF'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          include(":app")
-          EOF
-          cat > build.gradle.kts <<'EOF'
-          plugins {
-              id("com.android.application") version "8.7.3" apply false
-              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
-              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
-          }
-          EOF
-          echo "android.useAndroidX=true" > gradle.properties
+      - name: Unzip project if uploaded as zip
+        run: if [ -f TasbeehFloating.zip ]; then unzip -o TasbeehFloating.zip -x ".github/*"; fi
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+        with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+        with: { gradle-version: '8.9' }
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: app/build/outputs/apk/debug/*.apk
+        with: { name: apk, path: app/build/outputs/apk/debug/*.apk }
